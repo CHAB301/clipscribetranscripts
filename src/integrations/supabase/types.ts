@@ -14,7 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      credit_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          job_id: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          type: Database["public"]["Enums"]["transaction_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          job_id?: string | null
+          type?: Database["public"]["Enums"]["transaction_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_transactions_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "transcription_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          credits_balance: number
+          email: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          credits_balance?: number
+          email: string
+          id: string
+        }
+        Update: {
+          created_at?: string
+          credits_balance?: number
+          email?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      transcription_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          credits_used: number
+          duration_seconds: number | null
+          error_message: string | null
+          id: string
+          media_path: string
+          original_filename: string
+          srt_text: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          transcript_text: string | null
+          user_id: string
+          vtt_text: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          credits_used?: number
+          duration_seconds?: number | null
+          error_message?: string | null
+          id?: string
+          media_path: string
+          original_filename: string
+          srt_text?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          transcript_text?: string | null
+          user_id: string
+          vtt_text?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          credits_used?: number
+          duration_seconds?: number | null
+          error_message?: string | null
+          id?: string
+          media_path?: string
+          original_filename?: string
+          srt_text?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          transcript_text?: string | null
+          user_id?: string
+          vtt_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transcription_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +141,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      job_status: "uploaded" | "processing" | "complete" | "error"
+      transaction_type: "bonus" | "purchase" | "usage" | "refund"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +269,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      job_status: ["uploaded", "processing", "complete", "error"],
+      transaction_type: ["bonus", "purchase", "usage", "refund"],
+    },
   },
 } as const

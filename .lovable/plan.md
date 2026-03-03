@@ -1,58 +1,52 @@
 
+# Plan: Fix Warning-Level Security Issues
 
-## Plan: Sign-Up Cleanup, Settings Tab, and Stripe Integration
+From the scan results, there are 5 warnings. One is already ignored (profiles DELETE policy). Here are the 4 active warnings and the plan for each:
 
-### 1. Add password confirmation to sign-up form (`src/pages/Auth.tsx`)
-- Add a `confirmPassword` state, shown only when `isSignUp` is true
-- Validate passwords match before submitting, show toast error if mismatch
+---
 
-### 2. Add Settings tab to Dashboard (`src/pages/Dashboard.tsx`)
-- Add a tabbed layout using the existing `Tabs` component (already in the project)
-- **Tab 1: Transcribe** — current upload + recent jobs content
-- **Tab 2: Settings** — shows:
-  - Email address (read-only)
-  - Credits balance
-  - Credit transaction history (from `credit_transactions` table)
-  - Current plan / purchase more credits link
-  - Sign out button
+## 1. Edge Functions Expose Internal Error Details
+**Difficulty: Low**
 
-### 3. Set up Stripe for credit pack purchases
-- Enable the Stripe integration (this will provide detailed tooling and instructions)
-- Create a `create-checkout` edge function that:
-  - Receives a `packId` (starter/creator/pro)
-  - Creates a Stripe Checkout Session with the correct price
-  - Returns the checkout URL
-- Create a `stripe-webhook` edge function to:
-  - Listen for `checkout.session.completed`
-  - Add purchased credits to the user's balance
-  - Record a `credit_transactions` entry of type `purchase`
-- Wire the BuyCredits page to call the checkout edge function
+The `create-checkout/index.ts` catch block (line 69) returns `error.message` directly to the client. The `transcribe/index.ts` catch block (line 191) also returns raw error messages.
 
-### Pricing Recommendation
+**Fix**: Replace both catch blocks with generic error messages while keeping `console.error` for server-side logging. The transcribe function's catch at line 191 still leaks `e.message` — will change to a generic message. The create-checkout catch at line 69 does the same.
 
-For a transcription tool like ClipScribe, credit-based pay-as-you-go is the right model. Here's what I'd recommend:
+---
 
-| Pack | Price | Credits (minutes) | Per-Minute Cost |
-|------|-------|--------------------|-----------------|
-| **Starter** | $5 | 60 | $0.083 |
-| **Creator** | $15 | 250 | $0.060 |
-| **Pro** | $35 | 750 | $0.047 |
+## 2. Credit Transactions Missing UPDATE/DELETE Policies
+**Difficulty: Low**
 
-**Rationale:**
-- OpenAI Whisper costs ~$0.006/min, so even the Pro tier gives you ~8x margin
-- The current prices ($10 for 300 credits at $0.033/min) are very competitive but leave thin margins — the above gives more room
-- 30 free credits on signup is a great hook (enough for a real test)
-- No subscription needed at this stage — subscriptions add complexity and churn risk for a utility tool. Credit packs are simpler and match usage patterns better
-- You can always add a subscription tier later once you have recurring users
+The `credit_transactions` table has no UPDATE or DELETE RLS policies, meaning transaction history could theoretically be modified.
 
-### Changes Summary
+**Fix**: Add a database migration with explicit deny policies:
+```sql
+CREATE POLICY "Deny update on credit_transactions" ON public.credit_transactions FOR UPDATE USING (false);
+CREATE POLICY "Deny delete on credit_transactions" ON public.credit_transactions FOR DELETE USING (false);
+```
 
-| File | Change |
-|------|--------|
-| `src/pages/Auth.tsx` | Add confirm password field for sign-up |
-| `src/pages/Dashboard.tsx` | Wrap content in Tabs (Transcribe / Settings) |
-| `src/pages/BuyCredits.tsx` | Update pack pricing, wire to Stripe checkout |
-| `supabase/functions/create-checkout/index.ts` | New — creates Stripe Checkout Session |
-| `supabase/functions/stripe-webhook/index.ts` | New — handles payment completion |
-| `supabase/config.toml` | Add new function configs |
+---
 
+## 3. Leaked Password Protection Disabled
+**Difficulty: Low (Supabase Dashboard)**
+
+This is a Supabase Auth setting, not a code change. Will inform you to enable it in the Supabase Dashboard under Authentication > Attack Protection > Leaked Password Protection.
+
+---
+
+## 4. No Rate Limiting on Edge Functions
+**Difficulty: High**
+
+This requires an external service like Upstash Redis. The credit system already provides natural throttling. Will update the finding to note this is accepted risk and mark remediation as high.
+
+---
+
+## Summary of Code Changes
+
+| Change | File/Location |
+|--------|--------------|
+| Generic error in catch block | `supabase/functions/create-checkout/index.ts` line 69 |
+| Generic error in catch block | `supabase/functions/transcribe/index.ts` line 191 |
+| Deny UPDATE/DELETE policies | New DB migration on `credit_transactions` |
+| Dashboard setting | User action: enable leaked password protection |
+| Rate limiting | Mark as accepted risk (high difficulty) |

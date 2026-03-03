@@ -14,7 +14,7 @@ import { Upload, CreditCard, History, LogOut, FileAudio, Coins } from "lucide-re
 import { useQueryClient } from "@tanstack/react-query";
 
 const ACCEPTED_TYPES = ["video/mp4", "audio/mpeg", "audio/wav", "audio/x-m4a", "audio/mp4"];
-const MAX_SIZE = 250 * 1024 * 1024;
+const MAX_SIZE = 25 * 1024 * 1024;
 
 function statusColor(status: string) {
   switch (status) {
@@ -45,7 +45,7 @@ export default function Dashboard() {
       return;
     }
     if (file.size > MAX_SIZE) {
-      toast({ title: "File too large", description: "Max size is 250MB", variant: "destructive" });
+      toast({ title: "File too large", description: "Max size is 25MB", variant: "destructive" });
       return;
     }
 
@@ -133,7 +133,7 @@ export default function Dashboard() {
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Upload className="h-10 w-10 text-muted-foreground mb-4" />
             <h3 className="font-display font-semibold text-lg mb-1">Upload media file</h3>
-            <p className="text-sm text-muted-foreground mb-4">MP4, MP3, WAV, M4A — Max 250MB</p>
+            <p className="text-sm text-muted-foreground mb-4">MP4, MP3, WAV, M4A — Max 25MB</p>
             <Button disabled={uploading} onClick={() => fileRef.current?.click()}>
               {uploading ? "Uploading..." : "Choose File"}
             </Button>

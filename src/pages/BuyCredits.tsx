@@ -1,24 +1,49 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { useProfile } from "@/hooks/useProfile";
-import { startCheckout } from "@/lib/transcription";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft, Coins, Sparkles } from "lucide-react";
+import { ArrowLeft, Coins, Sparkles, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const packs = [
-  { id: "starter", name: "Starter", price: "$10", credits: 300, perCredit: "$0.033" },
-  { id: "creator", name: "Creator", price: "$25", credits: 900, perCredit: "$0.028", popular: true },
-  { id: "pro", name: "Pro", price: "$50", credits: 2400, perCredit: "$0.021" },
+  { id: "starter", name: "Starter", price: "$5", credits: 60, perCredit: "$0.083" },
+  { id: "creator", name: "Creator", price: "$15", credits: 250, perCredit: "$0.060", popular: true },
+  { id: "pro", name: "Pro", price: "$35", credits: 750, perCredit: "$0.047" },
 ];
 
 export default function BuyCredits() {
-  const { profile } = useProfile();
+  const { profile, refreshProfile } = useProfile();
   const { toast } = useToast();
+  const [searchParams] = useSearchParams();
+  const [loadingPack, setLoadingPack] = useState<string | null>(null);
+
+  const success = searchParams.get("success");
+  const purchasedCredits = searchParams.get("credits");
+
+  useEffect(() => {
+    if (success === "true") {
+      refreshProfile();
+      toast({ title: "Payment successful!", description: `${purchasedCredits} credits added to your account.` });
+    }
+  }, [success]);
 
   const handleCheckout = async (packId: string) => {
-    toast({ title: "Coming soon", description: "Payment integration will be available shortly." });
-    await startCheckout(packId);
+    setLoadingPack(packId);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: { packId },
+      });
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      }
+    } catch (err: any) {
+      toast({ title: "Checkout failed", description: err.message, variant: "destructive" });
+    } finally {
+      setLoadingPack(null);
+    }
   };
 
   return (
@@ -37,6 +62,15 @@ export default function BuyCredits() {
       </header>
 
       <main className="container mx-auto px-4 py-16 max-w-4xl">
+        {success === "true" && (
+          <div className="mb-8 p-4 rounded-lg bg-accent border border-border flex items-center gap-3">
+            <CheckCircle className="h-5 w-5 text-primary" />
+            <p className="text-sm text-foreground font-medium">
+              Payment successful! {purchasedCredits} credits have been added to your account.
+            </p>
+          </div>
+        )}
+
         <div className="text-center mb-12">
           <h2 className="text-3xl font-display font-bold mb-2">Choose a Credit Pack</h2>
           <p className="text-muted-foreground">1 credit = 1 minute of media. Credits never expire.</p>
@@ -57,8 +91,13 @@ export default function BuyCredits() {
               </CardHeader>
               <CardContent className="text-center pb-8">
                 <p className="text-sm text-muted-foreground mb-6">{p.perCredit} per credit</p>
-                <Button className="w-full" variant={p.popular ? "default" : "outline"} onClick={() => handleCheckout(p.id)}>
-                  Checkout
+                <Button
+                  className="w-full"
+                  variant={p.popular ? "default" : "outline"}
+                  disabled={loadingPack !== null}
+                  onClick={() => handleCheckout(p.id)}
+                >
+                  {loadingPack === p.id ? "Redirecting..." : "Checkout"}
                 </Button>
               </CardContent>
             </Card>

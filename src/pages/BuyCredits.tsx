@@ -8,9 +8,9 @@ import { ArrowLeft, Coins, Sparkles, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const packs = [
-  { id: "starter", name: "Starter", price: "$5", credits: 60, perCredit: "$0.083" },
-  { id: "creator", name: "Creator", price: "$15", credits: 250, perCredit: "$0.060", popular: true },
-  { id: "pro", name: "Pro", price: "$35", credits: 750, perCredit: "$0.047" },
+  { id: "starter", name: "Starter", price: "$5", credits: 60 },
+  { id: "creator", name: "Creator", price: "$15", credits: 250, popular: true },
+  { id: "pro", name: "Pro", price: "$35", credits: 750 },
 ];
 
 export default function BuyCredits() {
@@ -90,7 +90,7 @@ export default function BuyCredits() {
                 <p className="text-muted-foreground mt-1">{p.credits} credits</p>
               </CardHeader>
               <CardContent className="text-center pb-8">
-                <p className="text-sm text-muted-foreground mb-6">{p.perCredit} per credit</p>
+                
                 <Button
                   className="w-full"
                   variant={p.popular ? "default" : "outline"}

@@ -1,11 +1,16 @@
+import { supabase } from "@/integrations/supabase/client";
+
 /**
- * Stub function for requesting transcription from an external worker.
- * Replace this with an actual API call to your serverless worker.
+ * Calls the transcribe edge function to process a job with OpenAI Whisper.
  */
 export async function requestTranscription(jobId: string): Promise<void> {
   console.log(`[ClipScribe] requestTranscription called for job: ${jobId}`);
-  // TODO: Call external transcription endpoint
-  // e.g., await fetch('https://your-worker.com/transcribe', { method: 'POST', body: JSON.stringify({ jobId }) });
+  const { error } = await supabase.functions.invoke("transcribe", {
+    body: { jobId },
+  });
+  if (error) {
+    console.error("[ClipScribe] transcription request failed:", error);
+  }
 }
 
 /**

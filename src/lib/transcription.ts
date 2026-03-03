@@ -14,14 +14,6 @@ export async function requestTranscription(jobId: string): Promise<void> {
 }
 
 /**
- * Stub for starting a Stripe checkout session.
- */
-export async function startCheckout(packId: string): Promise<void> {
-  console.log(`[ClipScribe] startCheckout called for pack: ${packId}`);
-  // TODO: Call edge function to create Stripe checkout session
-}
-
-/**
  * Get media duration from a File object using the browser's media API.
  */
 export function getMediaDuration(file: File): Promise<number> {

@@ -62,6 +62,22 @@ serve(async (req) => {
       .single();
     if (jobError || !job) throw new Error("Job not found");
 
+    // Server-side credit validation: recalculate cost from duration
+    if (job.duration_seconds != null) {
+      const expectedCredits = Math.ceil(job.duration_seconds / 60);
+      if (job.credits_used < expectedCredits) {
+        console.error(`Credit mismatch: job ${jobId} charged ${job.credits_used} but should be ${expectedCredits}`);
+        await supabase
+          .from("transcription_jobs")
+          .update({ status: "error", error_message: "Credit validation failed. Please try again." })
+          .eq("id", jobId);
+        return new Response(JSON.stringify({ error: "Credit validation failed" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // Update status to processing
     await supabase
       .from("transcription_jobs")
@@ -123,13 +139,17 @@ serve(async (req) => {
 
     if (!whisperResponse.ok) {
       const errText = await whisperResponse.text();
-      console.error("Whisper API error:", whisperResponse.status, errText);
+      console.error("Whisper API error details:", whisperResponse.status, errText);
+
+      const userMessage = whisperResponse.status === 429
+        ? "Transcription service is busy. Please try again in a few minutes."
+        : "Transcription failed. Please try again later.";
 
       await supabase
         .from("transcription_jobs")
         .update({
           status: "error",
-          error_message: `Transcription failed (${whisperResponse.status}): ${errText.slice(0, 200)}`,
+          error_message: userMessage,
         })
         .eq("id", jobId);
 

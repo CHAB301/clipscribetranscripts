@@ -5,16 +5,19 @@ import { useProfile } from "@/hooks/useProfile";
 import { useJobs } from "@/hooks/useJobs";
 import { supabase } from "@/integrations/supabase/client";
 import { getMediaDuration, requestTranscription } from "@/lib/transcription";
+import { compressAudioForUpload, type CompressProgress } from "@/lib/audio-compress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Upload, CreditCard, History, LogOut, FileAudio, Coins } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 const ACCEPTED_TYPES = ["video/mp4", "audio/mpeg", "audio/wav", "audio/x-m4a", "audio/mp4"];
-const MAX_SIZE = 25 * 1024 * 1024;
+const MAX_SIZE = 200 * 1024 * 1024; // 200MB raw input limit
+const MAX_DURATION_SECONDS = 10 * 60; // 10 minutes
 
 function statusColor(status: string) {
   switch (status) {
@@ -34,6 +37,7 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [compressProgress, setCompressProgress] = useState<CompressProgress | null>(null);
   const [showCreditsModal, setShowCreditsModal] = useState(false);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,13 +49,21 @@ export default function Dashboard() {
       return;
     }
     if (file.size > MAX_SIZE) {
-      toast({ title: "File too large", description: "Max size is 25MB", variant: "destructive" });
+      toast({ title: "File too large", description: "Max raw file size is 200MB", variant: "destructive" });
       return;
     }
 
     setUploading(true);
     try {
+      // Check duration first
       const durationSeconds = await getMediaDuration(file);
+
+      if (durationSeconds > MAX_DURATION_SECONDS) {
+        toast({ title: "File too long", description: "Maximum duration is 10 minutes.", variant: "destructive" });
+        setUploading(false);
+        return;
+      }
+
       const creditsRequired = Math.ceil(durationSeconds / 60);
 
       if (!profile || profile.credits_balance < creditsRequired) {
@@ -60,12 +72,17 @@ export default function Dashboard() {
         return;
       }
 
+      // Compress audio client-side via FFmpeg WASM
+      const compressedFile = await compressAudioForUpload(file, (p) => setCompressProgress(p));
+
       const jobId = crypto.randomUUID();
-      const mediaPath = `${user!.id}/${jobId}/${file.name}`;
+      const mediaPath = `${user!.id}/${jobId}/${compressedFile.name}`;
+
+      setCompressProgress(null);
 
       const { error: uploadError } = await supabase.storage
         .from("media_uploads")
-        .upload(mediaPath, file);
+        .upload(mediaPath, compressedFile);
       if (uploadError) throw uploadError;
 
       const { error: jobError } = await supabase.from("transcription_jobs").insert({
@@ -133,9 +150,21 @@ export default function Dashboard() {
           <CardContent className="flex flex-col items-center justify-center py-12">
             <Upload className="h-10 w-10 text-muted-foreground mb-4" />
             <h3 className="font-display font-semibold text-lg mb-1">Upload media file</h3>
-            <p className="text-sm text-muted-foreground mb-4">MP4, MP3, WAV, M4A — Max 25MB</p>
+            <p className="text-sm text-muted-foreground mb-4">MP4, MP3, WAV, M4A — Max 10 minutes</p>
+            {compressProgress && compressProgress.stage !== "done" && (
+              <div className="w-full max-w-xs mb-4 space-y-1">
+                <p className="text-xs text-muted-foreground text-center">
+                  {compressProgress.stage === "loading" ? "Loading audio engine..." : `Compressing audio... ${compressProgress.percent}%`}
+                </p>
+                <Progress value={compressProgress.stage === "loading" ? undefined : compressProgress.percent} />
+              </div>
+            )}
             <Button disabled={uploading} onClick={() => fileRef.current?.click()}>
-              {uploading ? "Uploading..." : "Choose File"}
+              {compressProgress && compressProgress.stage !== "done"
+                ? "Compressing..."
+                : uploading
+                  ? "Uploading..."
+                  : "Choose File"}
             </Button>
             <input ref={fileRef} type="file" accept=".mp4,.mp3,.wav,.m4a" className="hidden" onChange={handleUpload} />
           </CardContent>

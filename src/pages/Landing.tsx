@@ -16,7 +16,7 @@ const tiers = [
 ];
 
 const faqs = [
-  { q: "What file formats are supported?", a: "MP4, MP3, WAV, and M4A files up to 25MB." },
+  { q: "What file formats are supported?", a: "MP4, MP3, WAV, and M4A files up to 10 minutes long." },
   { q: "How do credits work?", a: "1 credit = 1 minute of media. A 5-minute video costs 5 credits. New accounts get 30 free credits." },
   { q: "How accurate are the transcripts?", a: "We use state-of-the-art AI models that achieve over 95% accuracy for clear audio in English." },
   { q: "Can I use the captions on YouTube?", a: "Yes! Download the VTT or SRT file and upload it directly to YouTube, Vimeo, or any platform that supports captions." },

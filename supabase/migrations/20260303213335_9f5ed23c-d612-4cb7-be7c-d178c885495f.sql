@@ -1,0 +1,2 @@
+CREATE POLICY "Deny update on credit_transactions" ON public.credit_transactions FOR UPDATE USING (false);
+CREATE POLICY "Deny delete on credit_transactions" ON public.credit_transactions FOR DELETE USING (false);

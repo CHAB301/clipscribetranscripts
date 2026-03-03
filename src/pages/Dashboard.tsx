@@ -154,9 +154,9 @@ export default function Dashboard() {
             {compressProgress && compressProgress.stage !== "done" && (
               <div className="w-full max-w-xs mb-4 space-y-1">
                 <p className="text-xs text-muted-foreground text-center">
-                  {compressProgress.stage === "loading" ? "Loading audio engine..." : `Compressing audio... ${compressProgress.percent}%`}
+                  Extracting audio... {compressProgress.percent}%
                 </p>
-                <Progress value={compressProgress.stage === "loading" ? undefined : compressProgress.percent} />
+                <Progress value={compressProgress.percent} />
               </div>
             )}
             <Button disabled={uploading} onClick={() => fileRef.current?.click()}>

@@ -1,0 +1,1 @@
+CREATE POLICY "Deny insert on credit_transactions" ON public.credit_transactions FOR INSERT WITH CHECK (false);

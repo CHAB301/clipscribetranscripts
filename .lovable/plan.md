@@ -1,52 +1,16 @@
 
-# Plan: Fix Warning-Level Security Issues
 
-From the scan results, there are 5 warnings. One is already ignored (profiles DELETE policy). Here are the 4 active warnings and the plan for each:
+## Fix Stripe "No such price" Error
 
----
+**Problem**: The `create-checkout` edge function has outdated/incorrect price IDs that don't match the current Stripe products.
 
-## 1. Edge Functions Expose Internal Error Details
-**Difficulty: Low**
+**Fix**: Update the `PACKS` mapping in `supabase/functions/create-checkout/index.ts` with the correct price IDs:
 
-The `create-checkout/index.ts` catch block (line 69) returns `error.message` directly to the client. The `transcribe/index.ts` catch block (line 191) also returns raw error messages.
+| Pack | Price | Old Price ID | New Price ID |
+|------|-------|-------------|-------------|
+| Starter | $5 | `price_1T6wK3Cq9C34QVr6lraKwxUU` | `price_1T8spQCq9C34QVr6T45C5UUm` |
+| Creator | $15 | `price_1T6wL0Cq9C34QVr6wskk7Nrw` | `price_1T8spsCq9C34QVr6BJCslO80` |
+| Pro | $35 | `price_1T6wLICq9C34QVr6bpvQ5D2r` | `price_1T8sqGCq9C34QVr6mVcRy2qa` |
 
-**Fix**: Replace both catch blocks with generic error messages while keeping `console.error` for server-side logging. The transcribe function's catch at line 191 still leaks `e.message` — will change to a generic message. The create-checkout catch at line 69 does the same.
+**Changes**: Single file edit — update lines 11-13 in `supabase/functions/create-checkout/index.ts`. The edge function will redeploy automatically.
 
----
-
-## 2. Credit Transactions Missing UPDATE/DELETE Policies
-**Difficulty: Low**
-
-The `credit_transactions` table has no UPDATE or DELETE RLS policies, meaning transaction history could theoretically be modified.
-
-**Fix**: Add a database migration with explicit deny policies:
-```sql
-CREATE POLICY "Deny update on credit_transactions" ON public.credit_transactions FOR UPDATE USING (false);
-CREATE POLICY "Deny delete on credit_transactions" ON public.credit_transactions FOR DELETE USING (false);
-```
-
----
-
-## 3. Leaked Password Protection Disabled
-**Difficulty: Low (Supabase Dashboard)**
-
-This is a Supabase Auth setting, not a code change. Will inform you to enable it in the Supabase Dashboard under Authentication > Attack Protection > Leaked Password Protection.
-
----
-
-## 4. No Rate Limiting on Edge Functions
-**Difficulty: High**
-
-This requires an external service like Upstash Redis. The credit system already provides natural throttling. Will update the finding to note this is accepted risk and mark remediation as high.
-
----
-
-## Summary of Code Changes
-
-| Change | File/Location |
-|--------|--------------|
-| Generic error in catch block | `supabase/functions/create-checkout/index.ts` line 69 |
-| Generic error in catch block | `supabase/functions/transcribe/index.ts` line 191 |
-| Deny UPDATE/DELETE policies | New DB migration on `credit_transactions` |
-| Dashboard setting | User action: enable leaked password protection |
-| Rate limiting | Mark as accepted risk (high difficulty) |

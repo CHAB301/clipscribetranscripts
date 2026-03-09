@@ -1,52 +1,22 @@
 
-# Plan: Fix Warning-Level Security Issues
 
-From the scan results, there are 5 warnings. One is already ignored (profiles DELETE policy). Here are the 4 active warnings and the plan for each:
+## Plan
 
----
+### 1. Go live with Stripe
 
-## 1. Edge Functions Expose Internal Error Details
-**Difficulty: Low**
+**Steps:**
+- Use the `stripe--update_stripe_secret_key` tool to switch from test to live secret key
+- Create 3 new products + prices in live mode using `stripe--create_stripe_product_and_price`
+- Update `supabase/functions/create-checkout/index.ts` with the new live price IDs
+- Set up the live webhook secret via the secrets tool
 
-The `create-checkout/index.ts` catch block (line 69) returns `error.message` directly to the client. The `transcribe/index.ts` catch block (line 191) also returns raw error messages.
+**Note:** Before we can do this, you'll need to have your Stripe account fully activated (business verification complete). Once activated, you'll paste your live secret key (`sk_live_...`) when prompted. We'll also need you to create a webhook endpoint in the Stripe dashboard pointing to `https://epbxbynqvmqqvobjueeb.supabase.co/functions/v1/stripe-webhook` and provide the webhook signing secret.
 
-**Fix**: Replace both catch blocks with generic error messages while keeping `console.error` for server-side logging. The transcribe function's catch at line 191 still leaks `e.message` — will change to a generic message. The create-checkout catch at line 69 does the same.
+### 2. Add back button to Auth page
 
----
+Add an `ArrowLeft` icon button (from lucide-react) at the top of the Auth page that navigates back to `/` (the landing page). This will be placed above the Card component or inside the CardHeader.
 
-## 2. Credit Transactions Missing UPDATE/DELETE Policies
-**Difficulty: Low**
+**File:** `src/pages/Auth.tsx`
+- Import `ArrowLeft` from lucide-react
+- Add a back button/link at the top-left that calls `navigate("/")`
 
-The `credit_transactions` table has no UPDATE or DELETE RLS policies, meaning transaction history could theoretically be modified.
-
-**Fix**: Add a database migration with explicit deny policies:
-```sql
-CREATE POLICY "Deny update on credit_transactions" ON public.credit_transactions FOR UPDATE USING (false);
-CREATE POLICY "Deny delete on credit_transactions" ON public.credit_transactions FOR DELETE USING (false);
-```
-
----
-
-## 3. Leaked Password Protection Disabled
-**Difficulty: Low (Supabase Dashboard)**
-
-This is a Supabase Auth setting, not a code change. Will inform you to enable it in the Supabase Dashboard under Authentication > Attack Protection > Leaked Password Protection.
-
----
-
-## 4. No Rate Limiting on Edge Functions
-**Difficulty: High**
-
-This requires an external service like Upstash Redis. The credit system already provides natural throttling. Will update the finding to note this is accepted risk and mark remediation as high.
-
----
-
-## Summary of Code Changes
-
-| Change | File/Location |
-|--------|--------------|
-| Generic error in catch block | `supabase/functions/create-checkout/index.ts` line 69 |
-| Generic error in catch block | `supabase/functions/transcribe/index.ts` line 191 |
-| Deny UPDATE/DELETE policies | New DB migration on `credit_transactions` |
-| Dashboard setting | User action: enable leaked password protection |
-| Rate limiting | Mark as accepted risk (high difficulty) |

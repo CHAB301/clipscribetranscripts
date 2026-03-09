@@ -8,9 +8,9 @@ const corsHeaders = {
 };
 
 const PACKS: Record<string, { priceId: string; credits: number }> = {
-  starter: { priceId: "price_1T8spQCq9C34QVr6T45C5UUm", credits: 60 },
-  creator: { priceId: "price_1T8spsCq9C34QVr6BJCslO80", credits: 250 },
-  pro:     { priceId: "price_1T8sqGCq9C34QVr6mVcRy2qa", credits: 750 },
+  starter: { priceId: "price_1T8tWZCq9C34QVr6pTP2zezG", credits: 60 },
+  creator: { priceId: "price_1T8tXECq9C34QVr6welVw1cq", credits: 250 },
+  pro:     { priceId: "price_1T8tXmCq9C34QVr6udY0RfEH", credits: 750 },
 };
 
 serve(async (req) => {

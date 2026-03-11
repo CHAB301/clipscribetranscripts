@@ -10,14 +10,14 @@ const features = [
 ];
 
 const tiers = [
-  { name: "Starter", price: "$10", credits: "300", perCredit: "$0.033" },
-  { name: "Creator", price: "$25", credits: "900", perCredit: "$0.028", popular: true },
-  { name: "Pro", price: "$50", credits: "2,400", perCredit: "$0.021" },
+  { name: "Starter", price: "$5", credits: "60" },
+  { name: "Creator", price: "$15", credits: "250", popular: true },
+  { name: "Pro", price: "$35", credits: "750" },
 ];
 
 const faqs = [
   { q: "What file formats are supported?", a: "MP4, MP3, WAV, and M4A files up to 10 minutes long." },
-  { q: "How do credits work?", a: "1 credit = 1 minute of media. A 5-minute video costs 5 credits. New accounts get 30 free credits." },
+  { q: "How do credits work?", a: "1 credit = 1 minute of media. Credits never expire. New accounts get 30 free credits." },
   { q: "How accurate are the transcripts?", a: "We use state-of-the-art AI models that achieve over 95% accuracy for clear audio in English." },
   { q: "Can I use the captions on YouTube?", a: "Yes! Download the VTT or SRT file and upload it directly to YouTube, Vimeo, or any platform that supports captions." },
 ];
@@ -88,7 +88,6 @@ export default function Landing() {
                 <p className="text-muted-foreground text-sm">{t.credits} credits</p>
               </CardHeader>
               <CardContent className="text-center">
-                <p className="text-sm text-muted-foreground mb-4">{t.perCredit} per credit</p>
                 <Button className="w-full" variant={t.popular ? "default" : "outline"} asChild>
                   <Link to="/auth">Get Started</Link>
                 </Button>

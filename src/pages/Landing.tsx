@@ -48,9 +48,14 @@ export default function Landing() {
         <p className="text-lg text-muted-foreground mb-10 max-w-xl mx-auto">
           ClipScribe turns your audio and video files into accurate transcripts and caption files — TXT, VTT, and SRT — in just a few clicks.
         </p>
-        <div className="flex gap-4 justify-center">
-          <Button size="lg" asChild><Link to="/auth">Start Free</Link></Button>
-          <Button size="lg" variant="outline" asChild><a href="#pricing">View Pricing</a></Button>
+        <div className="flex flex-col gap-4 items-center">
+          <div className="flex gap-4 justify-center">
+            <Button size="lg" asChild><Link to="/auth">Start Free</Link></Button>
+            <Button size="lg" variant="outline" asChild><a href="#pricing">View Pricing</a></Button>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            <span className="text-primary font-semibold">Free 30 credits</span> for new users
+          </p>
         </div>
       </section>
 

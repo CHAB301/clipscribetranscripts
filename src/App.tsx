@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import JobDetail from "./pages/JobDetail";
 import BuyCredits from "./pages/BuyCredits";
 import NotFound from "./pages/NotFound";
+import { Analytics } from "@vercel/analytics/react";
 
 const queryClient = new QueryClient();
 
@@ -30,6 +31,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        <Analytics />
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
